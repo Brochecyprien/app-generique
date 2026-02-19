@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Application Conteneurisée</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #2c3e50;
+        }
+
+        h2 {
+            margin-bottom: 15px;
+            color: #34495e;
+        }
+
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .status {
+            padding: 12px 16px;
+            border-radius: 4px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .status.ok {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th,
+        td {
+            border: 1px solid #dee2e6;
+            padding: 10px 14px;
+            text-align: left;
+        }
+
+        th {
+            background-color: #e9ecef;
+            font-weight: 600;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+
+        .loading {
+            color: #6c757d;
+            font-style: italic;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>Application Conteneurisée</h1>
+
+        <div class="section">
+            <h2>Statut de l'API</h2>
+            <div id="api-status" class="status loading">Chargement...</div>
+        </div>
+
+        <div class="section">
+            <h2>Liste des Items</h2>
+            <table id="items-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nom</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody id="items-body">
+                    <tr>
+                        <td colspan="3" class="loading">Chargement...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+
+        fetch('/api/status')
+            .then(response => response.json())
+            .then(data => {
+                const statusEl = document.getElementById('api-status');
+                if (data.status === 'OK') {
+                    statusEl.textContent = `✅ Statut : ${data.status} — Base de données : ${data.database}`;
+                    statusEl.className = 'status ok';
+                } else {
+                    statusEl.textContent = `❌ Statut : ${data.status} — ${data.message}`;
+                    statusEl.className = 'status error';
+                }
+            })
+            .catch(err => {
+                const statusEl = document.getElementById('api-status');
+                statusEl.textContent = `❌ Erreur de connexion à l'API : ${err.message}`;
+                statusEl.className = 'status error';
+            });
+
+
+        fetch('/api/items')
+            .then(response => response.json())
+            .then(items => {
+                const tbody = document.getElementById('items-body');
+                if (items.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="3">Aucun item trouvé.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = items.map(item => `
+                    <tr>
+                        <td>${item.id}</td>
+                        <td>${item.name}</td>
+                        <td>${item.description || ''}</td>
+                    </tr>
+                `).join('');
+            })
+            .catch(err => {
+                const tbody = document.getElementById('items-body');
+                tbody.innerHTML = `<tr><td colspan="3" class="status error">Erreur : ${err.message}</td></tr>`;
+            });
+    </script>
+</body>
+
+</html>
